@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 运行时数据（向量库、会话记忆、注册表、上传文档）
+data/
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
