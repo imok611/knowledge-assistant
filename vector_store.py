@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -62,7 +63,11 @@ def ollama_embed(texts: List[str]) -> List[List[float]]:
 
 
 def ollama_rerank(query: str, documents: List[str]) -> List[float]:
-    """调用 Ollama /api/rerank（bge-reranker-v2-m3），返回与 documents 一一对应的分数。"""
+    """调用 Ollama /api/rerank（bge-reranker-v2-m3），返回与 documents 一一对应的分数。
+
+    注意：官方 Ollama 目前尚未实现 /api/rerank（0.32.x 返回 404），调用会失败，
+    由 retrieve() 捕获后自动回退到向量相似度排序，不影响使用。
+    """
     if not documents:
         return []
     resp = httpx.post(
@@ -127,9 +132,14 @@ class KnowledgeBase:
     # 单文档索引 / 删除
     # ------------------------------------------------------------------ #
     @staticmethod
-    def _point_id(path: str, chunk_index: int) -> str:
-        """确定性 ID：同一文件同一分块多次写入会覆盖而非重复。"""
-        return hashlib.sha1(f"{path}::chunk::{chunk_index}".encode("utf-8")).hexdigest()
+    def _point_id(path: str, chunk_index: int):
+        """确定性 ID：同一文件同一分块多次写入会覆盖而非重复。
+
+        qdrant-client >= 1.12 要求点 ID 为 UUID 或整数，这里用 sha1 前 32 位
+        构造确定性 UUID，保证幂等覆盖。
+        """
+        digest = hashlib.sha1(f"{path}::chunk::{chunk_index}".encode("utf-8")).hexdigest()
+        return uuid.UUID(hex=digest[:32])
 
     def index_document(self, path: str | Path) -> int:
         """解析 -> 分块 -> 向量化 -> upsert。返回分块数；解析失败抛异常由上层处理。"""
@@ -198,7 +208,7 @@ class KnowledgeBase:
             return []
         hits.sort(key=lambda h: h.score, reverse=True)
 
-        # 2) bge-reranker-v2-m3 重排序（失败时回退向量相似度）
+        # 2) bge-reranker-v2-m3 重排序（Ollama 暂无 /api/rerank 时自动回退向量相似度）
         texts = [h.payload["text"] for h in hits]
         rerank_scores: Optional[List[float]] = None
         try:

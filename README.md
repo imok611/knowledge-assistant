@@ -1,7 +1,7 @@
 # 个人私有知识库 Agent（知识检索智能体）
 
 基于 **LangGraph ReAct Agent** 的本地私有知识助手：把本地文档（PDF / Markdown / TXT / DOCX / Obsidian Vault）
-变成可问答的个人知识库。所有模型通过 **Ollama 本地运行**（qwen2 + bge-m3 + bge-reranker-v2-m3），
+变成可问答的个人知识库。所有模型通过 **Ollama 本地运行**（qwen2.5:3b + bge-m3 + bge-reranker-v2-m3），
 不调用任何云端 API。
 
 > 核心链路：用户问题 → Agent 自主思考 →（需要时多次）调用 knowledge_search 工具
@@ -45,7 +45,7 @@ codex_test1/
 
 ```bash
 # 安装 Ollama：https://ollama.com/download
-ollama pull qwen2
+ollama pull qwen2.5:3b
 ollama pull bge-m3
 ollama pull bge-reranker-v2-m3
 ```
@@ -53,7 +53,8 @@ ollama pull bge-reranker-v2-m3
 说明：
 - bge-m3（embedding）与 bge-reranker-v2-m3（重排序）均由 Ollama 本地提供，不走任何云端。
 - **reranker 需要 Ollama >= 0.7.x**（支持 /api/rerank）。升级命令：`ollama update`。
-- 若 qwen2 工具调用不稳定，可改用 `qwen2.5:7b`，修改 config.py 中 `OLLAMA_LLM_MODEL` 即可。
+- 对话模型默认 `qwen2.5:3b`（4GB 显存推荐）；显存充足（>8GB）可改用 `qwen2`（7B），
+  修改 config.py 中 `OLLAMA_LLM_MODEL` 即可。
 - 拉取模型后确认 Ollama 服务在运行：`ollama serve`（默认 http://localhost:11434）。
 
 ### 2. 安装依赖（Python 3.10+）
@@ -142,7 +143,7 @@ streamlit run streamlit_app.py
 
 - **无法连接 Ollama**：确认 `ollama serve` 在运行，或修改 config.py 的 `OLLAMA_BASE_URL`。
 - **Reranker 报错 / 404**：Ollama 版本过低或未拉取模型。执行 `ollama pull bge-reranker-v2-m3` 并升级 Ollama 到 0.7+。
-- **工具调用失败 / Agent 报错**：qwen2 工具调用能力有限，建议 `ollama pull qwen2.5:7b` 并修改 `OLLAMA_LLM_MODEL`。
+- **工具调用失败 / Agent 报错**：4GB 显存建议 `ollama pull qwen2.5:3b` 并修改 `OLLAMA_LLM_MODEL`；显存充足可换 `qwen2`。
 - **中文乱码**：md/txt 已自动按 utf-8/gbk/gb18030 尝试解码；仍乱码请确认源文件编码。
 - **向量库数据存在哪里**：默认 `data/qdrant`（embedded 模式）。删除该目录即清空向量库，重新同步即可。
 
@@ -153,7 +154,7 @@ streamlit run streamlit_app.py
 | 组件 | 选型 |
 | --- | --- |
 | Agent 框架 | LangGraph ReAct Agent（langgraph.prebuilt.create_react_agent） |
-| LLM | Ollama qwen2（本地） |
+| LLM | Ollama qwen2.5:3b（本地，4GB 显存推荐；显存充足可换 qwen2 7B） |
 | Embedding | Ollama bge-m3（本地，1024 维） |
 | Reranker | Ollama bge-reranker-v2-m3（本地 /api/rerank） |
 | 向量库 | Qdrant 本地模式（embedded 持久化 / docker） |

@@ -3,8 +3,10 @@
 document_loader.py — 文档加载、解析与分块
 
 职责：
-1. 使用 UnstructuredLoader 解析 pdf / md / txt / docx（失败时降级：
-   md/txt 纯文本读取、pdf 用 pypdf、docx 用 python-docx）
+1. 使用 unstructured 库解析 pdf / md / txt / docx（langchain-community >= 0.4
+   已移除 UnstructuredLoader 封装，这里直接调用其底层库 unstructured 的
+   partition 接口，行为等价）；失败时降级：md/txt 纯文本读取、pdf 用 pypdf、
+   docx 用 python-docx
 2. 损坏文件跳过并记日志，不崩溃程序
 3. 扫描版 PDF 预留 PaddleOCR 扩展入口（config.OCR_FALLBACK_ENABLED）
 4. 中文优化的 RecursiveCharacterTextSplitter 分块（chunk_size=512, overlap=80），
@@ -47,13 +49,17 @@ def _read_text_file(path: Path) -> str:
 
 
 def _parse_with_unstructured(path: Path) -> str:
-    """使用 UnstructuredLoader 解析文档（pdf / md / txt / docx 统一入口）。"""
-    from langchain_community.document_loaders import UnstructuredLoader
+    """使用 unstructured 库解析文档（pdf / md / txt / docx 统一入口）。
 
-    loader = UnstructuredLoader(str(path), mode="single", strategy="auto")
-    docs = loader.load()
+    langchain-community >= 0.4 移除了 UnstructuredLoader 封装，这里直接调用
+    其底层库 unstructured.partition.auto.partition（即原 UnstructuredLoader
+    的内部实现），行为一致。
+    """
+    from unstructured.partition.auto import partition
+
+    elements = partition(filename=str(path), strategy="auto")
     return "\n\n".join(
-        d.page_content for d in docs if d.page_content and d.page_content.strip()
+        e.text for e in elements if getattr(e, "text", "") and e.text.strip()
     )
 
 
@@ -123,13 +129,13 @@ def parse_document(path: str | Path) -> str:
     if ext not in SUPPORTED_EXTS:
         raise ValueError(f"不支持的文件类型: {ext}")
 
-    # 1) 优先 UnstructuredLoader
+    # 1) 优先 unstructured（pdf/md/txt/docx 统一入口）
     try:
         text = _parse_with_unstructured(path)
         if text.strip():
             return text
     except Exception as exc:
-        logger.warning("UnstructuredLoader 解析失败(%s)，尝试降级解析: %s", exc, path)
+        logger.warning("unstructured 解析失败(%s)，尝试降级解析: %s", exc, path)
 
     # 2) 降级解析
     if ext == ".pdf":

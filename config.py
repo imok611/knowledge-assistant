@@ -24,7 +24,7 @@ for _dir in (DATA_DIR, DOC_STORAGE_DIR, SESSION_DIR):
 # Ollama 本地模型（全部本地运行，禁止任何云端 API）
 # ---------------------------------------------------------------------------
 OLLAMA_BASE_URL = "http://localhost:11434"
-OLLAMA_LLM_MODEL = "qwen2"                  # 对话模型（工具调用不稳定时可换 qwen2.5:7b）
+OLLAMA_LLM_MODEL = "qwen2.5:3b"             # 对话模型（4GB 显存推荐 qwen2.5:3b；显存充足可换 qwen2 7B）
 OLLAMA_EMBEDDING_MODEL = "bge-m3"           # Embedding 模型
 OLLAMA_RERANK_MODEL = "bge-reranker-v2-m3"  # 重排序模型（Ollama >= 0.7.x 支持 /api/rerank）
 OLLAMA_NUM_CTX = 8192                       # 上下文窗口（token）
