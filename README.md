@@ -1,5 +1,7 @@
 # 个人私有知识库 Agent（知识检索智能体）
 
+> GitHub 仓库：https://github.com/imok611/knowledge-assistant
+
 基于 **LangGraph ReAct Agent** 的本地私有知识助手：把本地文档（PDF / Markdown / TXT / DOCX / Obsidian Vault）
 变成可问答的个人知识库。所有模型通过 **Ollama 本地运行**（qwen2.5:3b + bge-m3 + bge-reranker-v2-m3），
 不调用任何云端 API。
@@ -12,7 +14,7 @@
 ## 一、项目结构
 
 ```text
-codex_test1/
+knowledge-assistant/
 ├── config.py            # 全局配置：模型、分块、检索阈值、路径（所有参数集中于此）
 ├── document_loader.py   # 文档解析（UnstructuredLoader + 降级）+ 中文优化分块 + PaddleOCR 扩展入口
 ├── vector_store.py      # Qdrant 本地向量库：入库 / 增量同步 / 检索链路（召回-重排-过滤）
@@ -60,7 +62,7 @@ ollama pull bge-reranker-v2-m3
 ### 2. 安装依赖（Python 3.10+）
 
 ```bash
-cd codex_test1
+cd C:\Users\Administrator\Documents\ChatGPT\knowledge-assistant
 python -m venv .venv
 # Windows：
 .venv\Scripts\activate
